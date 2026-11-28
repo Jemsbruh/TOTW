@@ -92,7 +92,7 @@ slots.forEach(s=>{
  const r2=document.createElement('div');r2.className='r2';
  const u=inp('Roblox username',s.name,x=>s.name=x);
  u.onkeydown=e=>{if(e.key==='Enter')loadOne(s)};
- u.onchange=()=>loadOne(s);
+ u.addEventListener('input',()=>{clearTimeout(u._t);u._t=setTimeout(()=>loadOne(s),800)});
  r1.append(inp('Pos',s.pos,x=>s.pos=x),u,inp('Rating',s.r,x=>s.r=x));
  const f=document.createElement('input');f.type='file';f.accept='image/*';f.hidden=true;
  f.onchange=()=>{const fr=new FileReader();fr.onload=()=>{s.full=false;setImg(s,fr.result)};fr.readAsDataURL(f.files[0])};
@@ -107,14 +107,21 @@ function msg(t){document.getElementById('msg').textContent=t}
 const HOSTS=['roproxy.com','rprxy.xyz'];
 async function findId(n){
  const errs=[],low=n.toLowerCase();
- for(const h of ['roproxy.com','roblox.com']){
+ const base=`https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`;
+ const routes=[
+  ['roproxy',`https://users.roproxy.com/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`],
+  ['roblox',base],
+  ['corsproxy','https://corsproxy.io/?url='+encodeURIComponent(base)],
+  ['allorigins','https://api.allorigins.win/raw?url='+encodeURIComponent(base)]
+ ];
+ for(const [h,u] of routes){
   try{
-   const r=await fetch(`https://users.${h}/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`);
+   const r=await fetch(u);
    if(!r.ok)throw new Error('HTTP '+r.status);
    const j=await r.json(),m=(j.data||[]).find(u=>(u.name||'').toLowerCase()===low);
    if(m)return{id:m.id};
-   errs.push(h+' search: no exact match');
-  }catch(e){errs.push(h+' search: '+e.message)}
+   errs.push(h+': no exact match');
+  }catch(e){errs.push(h+': '+e.message)}
  }
  for(const h of HOSTS){
   try{
@@ -133,11 +140,12 @@ async function loadOne(s){
  if(!id){
   msg('Looking up '+n+'…');
   const r=await findId(n);
+  if((s.name||'').trim()!==n)return;
   if(!r.id){msg('Could not find user ID for "'+n+'" ['+r.err+']. Paste their numeric user ID instead, or use Upload.');return}
   id=r.id;
  }
- s.full=true;
- setImg(s,`https://www.roblox.com/avatar-thumbnail/image?userId=${id}&width=720&height=720&format=png`,true,id);
+ s.full=false;
+ setImg(s,`https://www.roblox.com/headshot-thumbnail/image?userId=${id}&width=420&height=420&format=png`);
  msg('Requested avatar for '+n+' (user ID '+id+')');
 }
 document.getElementById('load').onclick=()=>slots.forEach(loadOne);
