@@ -1,9 +1,21 @@
 
 const express = require("express");
-const app = express();
-const PORT = 3000;
 
-app.use(express.static(__dirname));
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Allow your GitHub Pages website to access this API.
+app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+    }
+
+    next();
+});
 
 async function getUserId(username) {
     if (/^\d+$/.test(username)) return username;
@@ -12,7 +24,9 @@ async function getUserId(username) {
         "https://users.roblox.com/v1/usernames/users",
         {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 usernames: [username],
                 excludeBannedUsers: false
@@ -21,7 +35,7 @@ async function getUserId(username) {
     );
 
     if (!response.ok) {
-        throw new Error(`Roblox username API error: ${response.status}`);
+        throw new Error("Roblox username API error: " + response.status);
     }
 
     const data = await response.json();
@@ -42,20 +56,22 @@ async function getThumbnail(userId) {
         const response = await fetch(url);
 
         if (!response.ok) {
-            throw new Error(`Thumbnail API error: ${response.status}`);
+            throw new Error("Roblox thumbnail API error: " + response.status);
         }
 
         const data = await response.json();
         const item = data.data?.[0];
 
-        if (!item) throw new Error("Thumbnail unavailable");
+        if (!item) {
+            throw new Error("No avatar thumbnail returned");
+        }
 
         if (item.state === "Completed" && item.imageUrl) {
             return item.imageUrl;
         }
 
         if (item.state === "Blocked") {
-            throw new Error("Avatar is blocked");
+            throw new Error("Avatar thumbnail is blocked");
         }
 
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -64,6 +80,7 @@ async function getThumbnail(userId) {
     throw new Error("Avatar thumbnail timed out");
 }
 
+// Username lookup
 app.get("/api/avatar/:username", async (req, res) => {
     try {
         const username = req.params.username.trim();
@@ -78,16 +95,19 @@ app.get("/api/avatar/:username", async (req, res) => {
 
         res.json({
             username,
-            userId,
-            imageUrl: `/api/avatar-image/${userId}`
+            userId
         });
 
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: error.message });
+
+        res.status(500).json({
+            error: error.message
+        });
     }
 });
 
+// Avatar image proxy
 app.get("/api/avatar-image/:userId", async (req, res) => {
     try {
         const userId = req.params.userId;
@@ -100,7 +120,7 @@ app.get("/api/avatar-image/:userId", async (req, res) => {
         const response = await fetch(imageUrl);
 
         if (!response.ok) {
-            throw new Error("Could not download avatar");
+            throw new Error("Could not download avatar image");
         }
 
         const contentType = response.headers.get("content-type") || "";
@@ -125,6 +145,10 @@ app.get("/api/avatar-image/:userId", async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Team of the Week running at http://localhost:${PORT}`);
+app.get("/", (req, res) => {
+    res.send("Team of the Week API is running!");
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log("API running on port " + PORT);
 });
