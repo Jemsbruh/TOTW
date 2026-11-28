@@ -4,109 +4,147 @@
 <title>Team of the Week Maker</title>
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#0b1530;color:#fff;display:flex;flex-wrap:wrap;gap:20px;padding:20px}
-#panel{flex:1 1 340px;max-width:460px}
+#panel{flex:1 1 340px;max-width:470px}
 #view{flex:2 1 400px}
-canvas{width:100%;max-width:700px;border-radius:8px}
+canvas{width:100%;max-width:720px;border-radius:8px}
 h2{margin:0 0 12px}
-label{font-size:13px;opacity:.8}
-input[type=text],input[type=number]{background:#14224a;border:1px solid #2c4f85;color:#fff;padding:7px;border-radius:6px;font-size:14px}
-.row{display:grid;grid-template-columns:44px 1fr 70px auto;gap:6px;align-items:center;margin-bottom:8px}
-.row b{color:#ffd54a}
-.top{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+label{font-size:12px;opacity:.8}
+input[type=text],input[type=number]{background:#14224a;border:1px solid #2c4f85;color:#fff;padding:7px;border-radius:6px;font-size:14px;min-width:0;box-sizing:border-box}
+.top{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.slot{background:#101c40;border-radius:8px;padding:8px;margin-bottom:8px}
+.r1{display:grid;grid-template-columns:56px 1fr 66px;gap:6px;margin-bottom:6px}
+.r2{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
 button{background:#ffd54a;color:#071b45;border:0;padding:9px 14px;border-radius:6px;font-weight:700;cursor:pointer}
 button.s{background:#2c4f85;color:#fff;padding:7px 9px;font-size:12px}
-#msg{font-size:12px;opacity:.7;margin-top:10px;line-height:1.5}
+#msg{font-size:12px;opacity:.75;margin-top:10px;line-height:1.5}
 </style></head><body>
 <div id="panel">
   <h2>Team of the Week</h2>
   <div class="top">
-    <div><label>Gameweek</label><br><input type="number" id="gw" value="1" min="1" style="width:80px"></div>
-    <div><label>Title</label><br><input type="text" id="t1" value="TEAM" style="width:90px"></div>
-    <div><label>Subtitle</label><br><input type="text" id="t2" value="OF THE WEEK" style="width:140px"></div>
+    <div><label>Header</label><br><input type="text" id="hd" value="SEASON GAMEWEEK" style="width:160px"></div>
+    <div><label>GW</label><br><input type="number" id="gw" value="2" min="1" style="width:64px"></div>
+    <div><label>Title 1</label><br><input type="text" id="t1" value="TEAM" style="width:80px"></div>
+    <div><label>Small</label><br><input type="text" id="t2" value="of the" style="width:70px"></div>
+    <div><label>Title 2</label><br><input type="text" id="t3" value="WEEK" style="width:80px"></div>
   </div>
   <div id="rows"></div>
   <button id="load">Load avatars</button>
   <button id="dl">Download PNG</button>
-  <div id="msg">Type a Roblox username, press Enter (or "Load avatars"). If an avatar doesn't load, use "Upload" to add an image yourself. Leave rating blank to hide it.</div>
+  <div id="msg">Per player: position, Roblox username (press Enter to load the avatar), rating. "Shown as" changes the name on the graphic if it differs from the username. Tick "Gold" to highlight a name. Blank rating hides the rating.</div>
 </div>
-<div id="view"><canvas id="c" width="1200" height="1080"></canvas></div>
+<div id="view"><canvas id="c" width="1200" height="1090"></canvas></div>
 <script>
 const slots=[
- {pos:'ST',x:600,y:230,name:'AVITHEBESTONE',r:'7.4'},
- {pos:'CM',x:380,y:470,name:'SCIFAIKU10',r:'7.1'},
- {pos:'CM',x:820,y:470,name:'1CINESRA1',r:'7.9'},
- {pos:'LB',x:220,y:715,name:'SAZFEER',r:'6.9'},
- {pos:'CB',x:600,y:715,name:'RONALDOOFF',r:'7.3'},
- {pos:'RB',x:980,y:715,name:'TAEHEE2009',r:'7.3'},
- {pos:'GK',x:600,y:930,name:'MASXNONROBLOX',r:'7.5'}
+ {pos:'ST',x:605,y:210,name:'KAKA',r:'9.0'},
+ {pos:'CM',x:481,y:478,name:'AKA',r:'9.2',gold:true},
+ {pos:'CAM',x:718,y:478,name:'ANRIN',r:'8.7'},
+ {pos:'CB',x:291,y:686,name:'SIMON',r:'7.1'},
+ {pos:'CB',x:600,y:738,name:'INSERT',r:'8.0'},
+ {pos:'CB',x:908,y:686,name:'VIRINACHO',r:'7.2'},
+ {pos:'GK',x:604,y:958,name:'YASHIN',r:'8.2'}
 ];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const v=id=>document.getElementById(id).value;
+const F=s=>`900 ${s}px "Arial Black","Segoe UI Black",Arial,sans-serif`;
+function T(t,x,y,size,col,align,sx){ctx.save();ctx.translate(x,y);ctx.scale(sx,1);ctx.font=F(size);ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(t,0,0);ctx.restore()}
+function W(t,size,sx){ctx.font=F(size);return ctx.measureText(t).width*sx}
+function star(cx,cy,R){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}ctx.closePath();ctx.fillStyle='#f5b800';ctx.fill()}
 function draw(){
- ctx.fillStyle='#071b45';ctx.fillRect(0,0,1200,1080);
- ctx.fillStyle='#12305f';
- [[190,85],[360,85],[530,85],[700,85],[870,85],[1040,40]].forEach(([y,h])=>ctx.fillRect(55,y,1090,h));
- ctx.strokeStyle='#2c4f85';ctx.lineWidth=3;
- ctx.strokeRect(66,156,1068,874);
- ctx.beginPath();ctx.moveTo(66,351);ctx.lineTo(1134,351);ctx.moveTo(66,621);ctx.lineTo(1134,621);ctx.stroke();
- ctx.beginPath();ctx.arc(600,300,155,0,7);ctx.stroke();
- ctx.strokeRect(401,911,398,119);
- ctx.fillStyle='#fff';ctx.textBaseline='alphabetic';
- ctx.textAlign='left';
- ctx.font='bold 110px DejaVu Sans,Arial,sans-serif';ctx.fillText(v('t1'),32,98);
- ctx.font='bold 40px DejaVu Sans,Arial,sans-serif';ctx.fillText(v('t2'),36,142);
- ctx.textAlign='center';ctx.font='bold 38px DejaVu Sans,Arial,sans-serif';
- ctx.fillText('GAMEWEEK '+v('gw'),945,70);
+ ctx.fillStyle='#133362';ctx.fillRect(0,0,1200,1090);
+ ctx.fillStyle='#102d5a';[[0,0,1200,43],[0,366,1200,161],[0,690,1200,158]].forEach(r=>ctx.fillRect(...r));
+ ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(0,0,89,1090);ctx.fillRect(1117,0,83,1090);
+ ctx.strokeStyle='rgba(130,170,230,.28)';ctx.lineWidth=2;
+ ctx.strokeRect(89,-5,1028,1018);
+ ctx.beginPath();ctx.moveTo(89,207);ctx.lineTo(1117,207);ctx.stroke();
+ ctx.beginPath();ctx.arc(605,210,137,0,7);ctx.stroke();
+ ctx.strokeRect(299,756,609,257);ctx.strokeRect(465,927,278,86);
+ ctx.beginPath();ctx.arc(605,842,107,-2.204,-.9375);ctx.stroke();
+ ctx.beginPath();ctx.arc(605,842,3,0,7);ctx.fillStyle='rgba(130,170,230,.4)';ctx.fill();
+ // title
+ const fit=(t,size,w)=>w/Math.max(1,W(t,size,1));
+ T(v('t1'),13,101,120,'#fff','left',fit(v('t1'),120,444));
+ const l2=v('t2').split(' ').filter(Boolean);
+ const sx2=Math.min(1.1,fit(l2.reduce((a,b)=>b.length>a.length?b:a,''),45,80));
+ l2.forEach((t,i)=>T(t,42,139+i*32,45,'#fff','left',sx2));
+ T(v('t3'),132,173,84,'#fff','left',fit(v('t3'),84,325));
+ T((v('hd')+' '+v('gw')).trim(),1170,68,37,'#fff','right',1.15);
  slots.forEach(s=>{
-  ctx.beginPath();ctx.arc(s.x,s.y,70,0,7);ctx.fillStyle='#fff';ctx.fill();
-  if(s.img){ctx.save();ctx.beginPath();ctx.arc(s.x,s.y,70,0,7);ctx.clip();
-   const m=Math.min(s.img.width,s.img.height),sx=(s.img.width-m)/2,sy=(s.img.height-m)/2;
-   ctx.drawImage(s.img,sx,sy,m,m,s.x-70,s.y-70,140,140);ctx.restore();}
-  else{ctx.fillStyle='#9aa7c4';ctx.font='bold 50px sans-serif';ctx.fillText((s.name[0]||'?'),s.x,s.y+18);}
-  if(s.r){ctx.fillStyle='#ffd54a';ctx.font='bold 27px DejaVu Sans,Arial,sans-serif';ctx.fillText(s.pos+' '+s.r+' ★',s.x,s.y-96);}
-  ctx.fillStyle='#fff';ctx.font='bold 24px DejaVu Sans,Arial,sans-serif';ctx.fillText(s.name.toUpperCase(),s.x,s.y+98);
+  const R=58;
+  ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fillStyle='#fff';ctx.fill();
+  const nm=(s.show||s.name||'').toUpperCase();
+  if(s.img){ctx.save();ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.clip();
+   const m=Math.min(s.img.width,s.img.height);let sx=(s.img.width-m)/2,sy=(s.img.height-m)/2,sw=m;
+   if(s.full){sw=m*.56;sx=(s.img.width-sw)/2;sy=m*.04}
+   ctx.drawImage(s.img,sx,sy,sw,sw,s.x-R,s.y-R,R*2,R*2);ctx.restore();}
+  else T((nm[0]||'?'),s.x,s.y+16,46,'#9aa7c4','center',1);
+  if(s.r){
+   const t=(s.pos+' '+s.r).toUpperCase(),w=W(t,22,1.05),tot=w+8+24,x0=s.x-tot/2,by=s.y-R-12;
+   T(t,x0,by,22,'#fde9a0','left',1.05);star(x0+w+8+12,by-8,12.5);
+  }
+  T(nm,s.x,s.y+R+38,36,s.gold?'#ffc400':'#fff','center',1.1);
  });
 }
-const v=id=>document.getElementById(id).value;
 const rows=document.getElementById('rows');
-slots.forEach((s,i)=>{
- const d=document.createElement('div');d.className='row';
- d.innerHTML=`<b>${s.pos}</b><input type="text" placeholder="Roblox username" value="${s.name}"><input type="text" placeholder="Rating" value="${s.r}"><span><button class="s">Upload</button><input type="file" accept="image/*" hidden></span>`;
- const [,u,r,sp]=d.children,f=sp.querySelector('input'),b=sp.querySelector('button');
- u.oninput=()=>{s.name=u.value;draw()};
+function inp(ph,val,cb){const i=document.createElement('input');i.type='text';i.placeholder=ph;i.value=val||'';i.oninput=()=>{cb(i.value);draw()};return i}
+slots.forEach(s=>{
+ const d=document.createElement('div');d.className='slot';
+ const r1=document.createElement('div');r1.className='r1';
+ const r2=document.createElement('div');r2.className='r2';
+ const u=inp('Roblox username',s.name,x=>s.name=x);
  u.onkeydown=e=>{if(e.key==='Enter')loadOne(s)};
  u.onchange=()=>loadOne(s);
- r.oninput=()=>{s.r=r.value;draw()};
- b.onclick=()=>f.click();
- f.onchange=()=>{const fr=new FileReader();fr.onload=()=>setImg(s,fr.result);fr.readAsDataURL(f.files[0])};
- rows.appendChild(d);
+ r1.append(inp('Pos',s.pos,x=>s.pos=x),u,inp('Rating',s.r,x=>s.r=x));
+ const f=document.createElement('input');f.type='file';f.accept='image/*';f.hidden=true;
+ f.onchange=()=>{const fr=new FileReader();fr.onload=()=>{s.full=false;setImg(s,fr.result)};fr.readAsDataURL(f.files[0])};
+ const b=document.createElement('button');b.className='s';b.textContent='Upload';b.onclick=()=>f.click();
+ const lb=document.createElement('label');const ck=document.createElement('input');ck.type='checkbox';ck.checked=!!s.gold;
+ ck.onchange=()=>{s.gold=ck.checked;draw()};lb.append(ck,' MOTM');
+ r2.append(inp('Shown as (optional)','',x=>s.show=x),b,lb,f);
+ d.append(r1,r2);rows.appendChild(d);
 });
-function setImg(s,src,cors=true){const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>{s.img=im;draw()};im.onerror=()=>{if(cors&&!src.startsWith('data:'))setImg(s,src,false);else msg('Could not load image for '+s.name)};im.src=src}
+function setImg(s,src,cors=true){const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>{s.img=im;draw()};im.onerror=()=>{if(cors&&!src.startsWith('data:'))setImg(s,src,false);else msg('Image would not load for '+s.name+(src.startsWith('http')?' ('+src.slice(0,70)+'…). Use Upload instead.':''))};im.src=src}
 function msg(t){document.getElementById('msg').textContent=t}
 const HOSTS=['roproxy.com','rprxy.xyz'];
-async function loadOne(s){
- const n=s.name.trim();if(!n)return;
- let lastErr='';
+async function findId(n){
+ const errs=[],low=n.toLowerCase();
+ for(const h of ['roproxy.com','roblox.com']){
+  try{
+   const r=await fetch(`https://users.${h}/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`);
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json(),m=(j.data||[]).find(u=>(u.name||'').toLowerCase()===low);
+   if(m)return{id:m.id};
+   errs.push(h+' search: no exact match');
+  }catch(e){errs.push(h+' search: '+e.message)}
+ }
  for(const h of HOSTS){
   try{
-   msg('Looking up '+n+' via '+h+'…');
    const r=await fetch(`https://users.${h}/v1/usernames/users`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[n],excludeBannedUsers:false})});
    if(!r.ok)throw new Error('HTTP '+r.status);
-   const j=await r.json();const id=j.data&&j.data[0]&&j.data[0].id;
-   if(!id){msg('Username "'+n+'" not found.');return}
-   const t=await fetch(`https://thumbnails.${h}/v1/users/avatar-headshot?userIds=${id}&size=420x420&format=Png&isCircular=false`);
-   if(!t.ok)throw new Error('HTTP '+t.status);
-   const tj=await t.json();const url=tj.data&&tj.data[0]&&tj.data[0].imageUrl;
-   if(!url)throw new Error('no image returned');
-   setImg(s,url);msg('Loaded '+n);return;
-  }catch(e){lastErr=h+': '+e.message}
+   const j=await r.json(),id=j.data&&j.data[0]&&j.data[0].id;
+   if(id)return{id};
+   errs.push(h+' lookup: not found');
+  }catch(e){errs.push(h+' lookup: '+e.message)}
  }
- msg('Lookup failed ('+lastErr+'). Use Upload instead.');
+ return{err:errs.join(' | ')};
+}
+async function loadOne(s){
+ const n=(s.name||'').trim();if(!n)return;
+ let id=/^\d+$/.test(n)?n:null;
+ if(!id){
+  msg('Looking up '+n+'…');
+  const r=await findId(n);
+  if(!r.id){msg('Could not find user ID for "'+n+'" ['+r.err+']. Paste their numeric user ID instead, or use Upload.');return}
+  id=r.id;
+ }
+ s.full=true;
+ setImg(s,`https://www.roblox.com/avatar-thumbnail/image?userId=${id}&width=720&height=720&format=png`,true,id);
+ msg('Requested avatar for '+n+' (user ID '+id+')');
 }
 document.getElementById('load').onclick=()=>slots.forEach(loadOne);
 document.getElementById('dl').onclick=()=>{
  try{const a=document.createElement('a');a.download='team-of-the-week-gw'+v('gw')+'.png';a.href=cv.toDataURL('image/png');a.click()}
  catch(e){msg('Download blocked by a cross-origin avatar. Upload that avatar manually, or screenshot the image.')}
 };
-['gw','t1','t2'].forEach(id=>document.getElementById(id).oninput=draw);
-draw();slots.forEach(loadOne);
+['hd','gw','t1','t2','t3'].forEach(id=>document.getElementById(id).oninput=draw);
+draw();
 </script></body></html>
