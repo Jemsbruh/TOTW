@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team of the Week Maker</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1530;color:#fff;display:flex;flex-wrap:wrap;gap:20px;padding:20px}
+#panel{flex:1 1 340px;max-width:460px}
+#view{flex:2 1 400px}
+canvas{width:100%;max-width:700px;border-radius:8px}
+h2{margin:0 0 12px}
+label{font-size:13px;opacity:.8}
+input[type=text],input[type=number]{background:#14224a;border:1px solid #2c4f85;color:#fff;padding:7px;border-radius:6px;font-size:14px}
+.row{display:grid;grid-template-columns:44px 1fr 70px auto;gap:6px;align-items:center;margin-bottom:8px}
+.row b{color:#ffd54a}
+.top{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+button{background:#ffd54a;color:#071b45;border:0;padding:9px 14px;border-radius:6px;font-weight:700;cursor:pointer}
+button.s{background:#2c4f85;color:#fff;padding:7px 9px;font-size:12px}
+#msg{font-size:12px;opacity:.7;margin-top:10px;line-height:1.5}
+</style></head><body>
+<div id="panel">
+  <h2>Team of the Week</h2>
+  <div class="top">
+    <div><label>Gameweek</label><br><input type="number" id="gw" value="1" min="1" style="width:80px"></div>
+    <div><label>Title</label><br><input type="text" id="t1" value="TEAM" style="width:90px"></div>
+    <div><label>Subtitle</label><br><input type="text" id="t2" value="OF THE WEEK" style="width:140px"></div>
+  </div>
+  <div id="rows"></div>
+  <button id="load">Load avatars</button>
+  <button id="dl">Download PNG</button>
+  <div id="msg">Type a Roblox username, press Enter (or "Load avatars"). If an avatar doesn't load, use "Upload" to add an image yourself. Leave rating blank to hide it.</div>
+</div>
+<div id="view"><canvas id="c" width="1200" height="1080"></canvas></div>
+<script>
+const slots=[
+ {pos:'ST',x:600,y:230,name:'AVITHEBESTONE',r:'7.4'},
+ {pos:'CM',x:380,y:470,name:'SCIFAIKU10',r:'7.1'},
+ {pos:'CM',x:820,y:470,name:'1CINESRA1',r:'7.9'},
+ {pos:'LB',x:220,y:715,name:'SAZFEER',r:'6.9'},
+ {pos:'CB',x:600,y:715,name:'RONALDOOFF',r:'7.3'},
+ {pos:'RB',x:980,y:715,name:'TAEHEE2009',r:'7.3'},
+ {pos:'GK',x:600,y:930,name:'MASXNONROBLOX',r:'7.5'}
+];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function draw(){
+ ctx.fillStyle='#071b45';ctx.fillRect(0,0,1200,1080);
+ ctx.fillStyle='#12305f';
+ [[190,85],[360,85],[530,85],[700,85],[870,85],[1040,40]].forEach(([y,h])=>ctx.fillRect(55,y,1090,h));
+ ctx.strokeStyle='#2c4f85';ctx.lineWidth=3;
+ ctx.strokeRect(66,156,1068,874);
+ ctx.beginPath();ctx.moveTo(66,351);ctx.lineTo(1134,351);ctx.moveTo(66,621);ctx.lineTo(1134,621);ctx.stroke();
+ ctx.beginPath();ctx.arc(600,300,155,0,7);ctx.stroke();
+ ctx.strokeRect(401,911,398,119);
+ ctx.fillStyle='#fff';ctx.textBaseline='alphabetic';
+ ctx.textAlign='left';
+ ctx.font='bold 110px DejaVu Sans,Arial,sans-serif';ctx.fillText(v('t1'),32,98);
+ ctx.font='bold 40px DejaVu Sans,Arial,sans-serif';ctx.fillText(v('t2'),36,142);
+ ctx.textAlign='center';ctx.font='bold 38px DejaVu Sans,Arial,sans-serif';
+ ctx.fillText('GAMEWEEK '+v('gw'),945,70);
+ slots.forEach(s=>{
+  ctx.beginPath();ctx.arc(s.x,s.y,70,0,7);ctx.fillStyle='#fff';ctx.fill();
+  if(s.img){ctx.save();ctx.beginPath();ctx.arc(s.x,s.y,70,0,7);ctx.clip();
+   const m=Math.min(s.img.width,s.img.height),sx=(s.img.width-m)/2,sy=(s.img.height-m)/2;
+   ctx.drawImage(s.img,sx,sy,m,m,s.x-70,s.y-70,140,140);ctx.restore();}
+  else{ctx.fillStyle='#9aa7c4';ctx.font='bold 50px sans-serif';ctx.fillText((s.name[0]||'?'),s.x,s.y+18);}
+  if(s.r){ctx.fillStyle='#ffd54a';ctx.font='bold 27px DejaVu Sans,Arial,sans-serif';ctx.fillText(s.pos+' '+s.r+' ★',s.x,s.y-96);}
+  ctx.fillStyle='#fff';ctx.font='bold 24px DejaVu Sans,Arial,sans-serif';ctx.fillText(s.name.toUpperCase(),s.x,s.y+98);
+ });
+}
+const v=id=>document.getElementById(id).value;
+const rows=document.getElementById('rows');
+slots.forEach((s,i)=>{
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML=`<b>${s.pos}</b><input type="text" placeholder="Roblox username" value="${s.name}"><input type="text" placeholder="Rating" value="${s.r}"><span><button class="s">Upload</button><input type="file" accept="image/*" hidden></span>`;
+ const [,u,r,sp]=d.children,f=sp.querySelector('input'),b=sp.querySelector('button');
+ u.oninput=()=>{s.name=u.value;draw()};
+ u.onkeydown=e=>{if(e.key==='Enter')loadOne(s)};
+ u.onchange=()=>loadOne(s);
+ r.oninput=()=>{s.r=r.value;draw()};
+ b.onclick=()=>f.click();
+ f.onchange=()=>{const fr=new FileReader();fr.onload=()=>setImg(s,fr.result);fr.readAsDataURL(f.files[0])};
+ rows.appendChild(d);
+});
+function setImg(s,src){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{s.img=im;draw()};im.onerror=()=>msg('Could not load image for '+s.name);im.src=src}
+function msg(t){document.getElementById('msg').textContent=t}
+async function loadOne(s){
+ const n=s.name.trim();if(!n)return;
+ try{
+  msg('Looking up '+n+'…');
+  const r=await fetch('https://users.roproxy.com/v1/usernames/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[n],excludeBannedUsers:false})});
+  const j=await r.json();const id=j.data&&j.data[0]&&j.data[0].id;
+  if(!id){msg('Username "'+n+'" not found.');return}
+  const t=await fetch(`https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${id}&size=420x420&format=Png&isCircular=false`);
+  const tj=await t.json();const url=tj.data&&tj.data[0]&&tj.data[0].imageUrl;
+  if(!url){msg('No avatar returned for '+n);return}
+  setImg(s,url);msg('Loaded '+n);
+ }catch(e){msg('Auto-lookup failed (open this file in your browser, not a preview). Use Upload instead.')}
+}
+document.getElementById('load').onclick=()=>slots.forEach(loadOne);
+document.getElementById('dl').onclick=()=>{
+ try{const a=document.createElement('a');a.download='team-of-the-week-gw'+v('gw')+'.png';a.href=cv.toDataURL('image/png');a.click()}
+ catch(e){msg('Download blocked by a cross-origin avatar. Upload that avatar manually, or screenshot the image.')}
+};
+['gw','t1','t2'].forEach(id=>document.getElementById(id).oninput=draw);
+draw();slots.forEach(loadOne);
+</script></body></html>
