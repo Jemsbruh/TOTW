@@ -80,20 +80,27 @@ slots.forEach((s,i)=>{
  f.onchange=()=>{const fr=new FileReader();fr.onload=()=>setImg(s,fr.result);fr.readAsDataURL(f.files[0])};
  rows.appendChild(d);
 });
-function setImg(s,src){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{s.img=im;draw()};im.onerror=()=>msg('Could not load image for '+s.name);im.src=src}
+function setImg(s,src,cors=true){const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>{s.img=im;draw()};im.onerror=()=>{if(cors&&!src.startsWith('data:'))setImg(s,src,false);else msg('Could not load image for '+s.name)};im.src=src}
 function msg(t){document.getElementById('msg').textContent=t}
+const HOSTS=['roproxy.com','rprxy.xyz'];
 async function loadOne(s){
  const n=s.name.trim();if(!n)return;
- try{
-  msg('Looking up '+n+'…');
-  const r=await fetch('https://users.roproxy.com/v1/usernames/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[n],excludeBannedUsers:false})});
-  const j=await r.json();const id=j.data&&j.data[0]&&j.data[0].id;
-  if(!id){msg('Username "'+n+'" not found.');return}
-  const t=await fetch(`https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${id}&size=420x420&format=Png&isCircular=false`);
-  const tj=await t.json();const url=tj.data&&tj.data[0]&&tj.data[0].imageUrl;
-  if(!url){msg('No avatar returned for '+n);return}
-  setImg(s,url);msg('Loaded '+n);
- }catch(e){msg('Auto-lookup failed (open this file in your browser, not a preview). Use Upload instead.')}
+ let lastErr='';
+ for(const h of HOSTS){
+  try{
+   msg('Looking up '+n+' via '+h+'…');
+   const r=await fetch(`https://users.${h}/v1/usernames/users`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[n],excludeBannedUsers:false})});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json();const id=j.data&&j.data[0]&&j.data[0].id;
+   if(!id){msg('Username "'+n+'" not found.');return}
+   const t=await fetch(`https://thumbnails.${h}/v1/users/avatar-headshot?userIds=${id}&size=420x420&format=Png&isCircular=false`);
+   if(!t.ok)throw new Error('HTTP '+t.status);
+   const tj=await t.json();const url=tj.data&&tj.data[0]&&tj.data[0].imageUrl;
+   if(!url)throw new Error('no image returned');
+   setImg(s,url);msg('Loaded '+n);return;
+  }catch(e){lastErr=h+': '+e.message}
+ }
+ msg('Lookup failed ('+lastErr+'). Use Upload instead.');
 }
 document.getElementById('load').onclick=()=>slots.forEach(loadOne);
 document.getElementById('dl').onclick=()=>{
